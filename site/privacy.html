@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>myDelo — Политика конфиденциальности</title>
+  <meta name="description" content="Политика конфиденциальности локального планировщика задач myDelo для Windows.">
+  <meta name="theme-color" content="#182332">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body class="dark" data-page="privacy">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-mark" viewBox="0 0 96 96"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M31 30V22q0-8 8-8h18q8 0 8 8v8h6q12 0 12 12v28q0 12-12 12H25q-12 0-12-12V42q0-12 12-12zm8 0v-4q0-4 4-4h10q4 0 4 4v4zm-8.18 26.18L44 69.36l21.18-21.18a4.5 4.5 0 0 0-6.36-6.36L44 56.64l-6.82-6.82a4.5 4.5 0 0 0-6.36 6.36z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">
+        <span class="lockup">
+          <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+          <b><span class="my">my</span>Delo</b>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="./index.html#features" data-i18n="navFeatures">Возможности</a>
+        <a href="./index.html#privacy-section" data-i18n="navLocal">Локальность</a>
+        <a href="./privacy.html" aria-current="page" data-i18n="navPrivacy">Приватность</a>
+      </nav>
+      <div class="header-actions">
+        <div class="capsule-switch theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="switch-btn" data-theme-btn="light" aria-pressed="false" title="Light theme">
+            <svg aria-hidden="true"><use href="#i-sun"/></svg>
+          </button>
+          <button type="button" class="switch-btn" data-theme-btn="dark" aria-pressed="true" title="Dark theme">
+            <svg aria-hidden="true"><use href="#i-moon"/></svg>
+          </button>
+        </div>
+        <a class="gh-pill" href="https://github.com/smmisha/Delo" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <div class="capsule-switch lang-switch" role="group" aria-label="Language">
+          <button type="button" class="switch-btn" data-lang-btn="ru" aria-pressed="true">RU</button>
+          <button type="button" class="switch-btn" data-lang-btn="uk" aria-pressed="false">УКР</button>
+          <button type="button" class="switch-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="privacy-main">
+    <div class="container">
+      <article class="glass-card privacy-doc">
+        <p class="kicker" data-i18n="privKicker">Дата вступления в силу: 11 октября 2026 г.</p>
+        <h1 data-i18n="privTitle">Политика конфиденциальности myDelo</h1>
+        <p class="priv-lead" data-i18n="privLead">
+          myDelo создан с прицелом на полную локальность: программа хранит все задачи на вашем компьютере и не требует создания учётных записей.
+        </p>
+
+        <section>
+          <h2 data-i18n="privH1">1. Что хранит приложение (и только локально)</h2>
+          <p data-i18n="privP1">
+            Все задачи, сроки, накопленное время, репутация, настройки, черновики быстрого ввода и резервные копии сохраняются в локальные JSON-файлы в каталоге данных приложения на вашем компьютере. Данные из корзины автоматически удаляются через 30 дней.
+          </p>
+        </section>
+
+        <section>
+          <h2 data-i18n="privH2">2. Локальный голосовой ввод</h2>
+          <p data-i18n="privP2">
+            Когда вы нажимаете кнопку микрофона, myDelo записывает голос во временный локальный WAV-файл и расшифровывает его офлайн с помощью встроенной модели Whisper, после чего сразу удаляет временный файл. Аудио не передаётся на внешние серверы.
+          </p>
+        </section>
+
+        <section>
+          <h2 data-i18n="privH3">3. Сетевые обращения и аналитика</h2>
+          <p data-i18n="privP3">
+            myDelo не собирает телеметрию, не отслеживает действия пользователя и не отправляет ваши задачи куда-либо. В сборках с GitHub при явном включении настройки проверки обновлений приложение выполняет периодические запросы к GitHub Releases. Версия из Microsoft Store обновляется средствами самого Microsoft Store и сетевых запросов не делает.
+          </p>
+        </section>
+
+        <section>
+          <h2 data-i18n="privH4">4. Эффект стекла и захват экрана</h2>
+          <p data-i18n="privP4">
+            На поддерживаемых системах эффект преломляющего стекла сэмплирует пиксели рабочего стола за окном исключительно в памяти графического процессора на время отрисовки кадра и ничего не сохраняет на диск и не отправляет в сеть. На Windows 10 и при отключённом захвате виджет переходит на матовое стекло без захвата экрана.
+          </p>
+        </section>
+
+        <section>
+          <h2 data-i18n="privH5">5. Контакты</h2>
+          <p data-i18n="privP5">
+            Если у вас есть вопросы о конфиденциальности или работе приложения, напишите автору (socialmediamisha):
+          </p>
+          <p>
+            <a class="inline-link" href="mailto:studymishaforever@aol.com">studymishaforever@aol.com</a>
+            ·
+            <a class="inline-link" href="https://github.com/smmisha/Delo/issues" target="_blank" rel="noopener noreferrer">github.com/smmisha/Delo/issues</a>
+          </p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span data-i18n="footCopy">myDelo · Локальный планировщик задач от socialmediamisha</span>
+      <div class="footer-links">
+        <a href="./index.html" data-i18n="backHome">На главную</a>
+        <a href="https://apps.microsoft.com/detail/9mspf2ljl0v2" target="_blank" rel="noopener noreferrer">Microsoft Store</a>
+        <a href="mailto:studymishaforever@aol.com">Email</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
