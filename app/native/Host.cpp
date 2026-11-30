@@ -617,6 +617,7 @@ int WINAPI wWinMain(HINSTANCE module,HINSTANCE,PWSTR args,int){appInstance=modul
         if(auto end=name.find_first_of(L" \t\"");end!=std::wstring::npos)name.erase(end);
         if(name.empty()||name.size()>64||name.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::wstring::npos)throw std::runtime_error("Invalid harness session name");dataRoot/=L"sessions";dataRoot/=name;}}fs::create_directories(dataRoot);trace.Open(dataRoot/L"native.jsonl");storeWorker=std::make_unique<delo::Worker>();
     auto mutexName=harness?L"Local\\Delo.Widget.Harness":L"Local\\Delo.Widget";winrt::handle mutex{CreateMutexW(nullptr,FALSE,mutexName)};if(GetLastError()==ERROR_ALREADY_EXISTS){auto other=FindWindowW(ClassName,harness?L"Delo.Harness.Control":L"Delo.Control");if(other)PostMessageW(other,ShowMessage,0,0);return 0;}
+    if(!harness){std::error_code ignored;fs::remove_all(dataRoot/L"voice-temp",ignored);}
     // The draft of an earlier run comes back in the entry field; a damaged file just means no draft.
     for(auto [name,draft]:{std::pair{L"draft.json",&draftText},std::pair{L"quick-draft.json",&quickDraftText}})if(fs::exists(dataRoot/name)){try{*draft=JsonObject::Parse(to_hstring(delo::ReadBytes(dataRoot/name))).GetNamedString(L"text",L"").c_str();}catch(...){Log("draft_load_error",to_string(name));}}
     if(fs::exists(dataRoot/L"window.json")){try{nativeSettings=JsonObject::Parse(to_hstring(delo::ReadBytes(dataRoot/L"window.json")));}catch(...){Log("settings_error","Using defaults; original preserved");}}
@@ -669,7 +670,22 @@ int WINAPI wWinMain(HINSTANCE module,HINSTANCE,PWSTR args,int){appInstance=modul
     // the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable is ignored on some machines (Windows Sandbox).
     Microsoft::WRL::ComPtr<CoreWebView2EnvironmentOptions> options;
     if(harness){options=Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();check_hresult(options->put_AdditionalBrowserArguments(L"--remote-debugging-port=9223 --remote-debugging-address=127.0.0.1"));}
-    check_hresult(CreateCoreWebView2EnvironmentWithOptions(nullptr,(dataRoot/L"WebView2").c_str(),options.Get(),Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>([](HRESULT hr,ICoreWebView2Environment* env)->HRESULT{if(FAILED(hr)){MessageBoxW(mainView.hwnd,L"Install Microsoft Edge WebView2 Runtime to run myDelo.",L"myDelo",MB_ICONERROR);PostQuitMessage(1);return S_OK;}environment.copy_from(env);CreateWebView(mainView);CreateWebView(quickView);return S_OK;}).Get()));
+    check_hresult(CreateCoreWebView2EnvironmentWithOptions(nullptr,(dataRoot/L"WebView2").c_str(),options.Get(),Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>([](HRESULT hr,ICoreWebView2Environment* env)->HRESULT{
+        if(FAILED(hr)){
+            const WORD langId=PRIMARYLANGID(GetUserDefaultUILanguage());
+            const wchar_t* text=langId==LANG_RUSSIAN
+                ? L"Для запуска myDelo требуется Microsoft Edge WebView2 Runtime.\n\nОткрыть страницу загрузки Microsoft?"
+                : langId==LANG_UKRAINIAN
+                ? L"Для запуску myDelo потрібен Microsoft Edge WebView2 Runtime.\n\nВідкрити сторінку завантаження Microsoft?"
+                : L"Microsoft Edge WebView2 Runtime is required to run myDelo.\n\nOpen the Microsoft download page?";
+            if(MessageBoxW(mainView.hwnd,text,L"myDelo",MB_YESNO|MB_ICONERROR)==IDYES){
+                ShellExecuteW(nullptr,L"open",L"https://go.microsoft.com/fwlink/p/?LinkId=2124703",nullptr,nullptr,SW_SHOWNORMAL);
+            }
+            PostQuitMessage(1);
+            return S_OK;
+        }
+        environment.copy_from(env);CreateWebView(mainView);CreateWebView(quickView);return S_OK;
+    }).Get()));
     auto ownerCheck=GetTickCount64();bool running=true;int exitCode{};
     while(running){MSG msg{};while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){if(msg.message==WM_QUIT){running=false;exitCode=int(msg.wParam);break;}TranslateMessage(&msg);DispatchMessageW(&msg);}if(!running)break;
         for(auto* v:{&mainView,&quickView}){if(v->hwnd&&v->visible&&v->glass&&!v->captureFrozen){v->glass->Tick();auto healthy=v->glass->Healthy();if(const auto errors=v->glass->GetCounters().errors;errors>v->lastErrors){v->lastErrors=errors;Log("glass_error",std::string(v->quick?"quick ":"main ")+v->glass->LastError());}if(healthy!=v->lastHealthy){v->lastHealthy=healthy;JsonObject p;p.Insert(L"available",Bool(healthy));Event(*v,L"material",p);InvalidateRect(v->hwnd,nullptr,TRUE);}}}

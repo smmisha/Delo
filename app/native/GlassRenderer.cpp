@@ -223,8 +223,16 @@ struct EventCapture {
             if(auto session3=session.try_as<IGraphicsCaptureSession3>()) {
                 session3.IsBorderRequired(false);
                 borderless=session3.IsBorderRequired()?S_FALSE:S_OK;
-            } else borderless=E_NOINTERFACE;
-        } catch(hresult_error const& e){borderless=e.code();}
+            } else {
+                // Windows 10 (< build 20348) lacks IGraphicsCaptureSession3; starting WGC
+                // anyway forces a permanent yellow border around the entire monitor.
+                borderless=E_NOINTERFACE;
+                throw hresult_error(E_NOINTERFACE);
+            }
+        } catch(hresult_error const& e){
+            borderless=e.code();
+            if(borderless==E_NOINTERFACE)throw;
+        }
         session.StartCapture();
     }
     ~EventCapture() {
@@ -320,7 +328,8 @@ struct GlassRenderer::Impl {
         Scale(float(rect.right)/float(gpu->renderWidth),float(rect.bottom)/float(gpu->renderHeight));
     }
     void Fault(HRESULT hr,char const* phase=nullptr) {
-        Close();++counts.errors;++attempts;
+        Close();++counts.errors;
+        attempts=(hr==E_NOINTERFACE)?4u:(attempts+1);
         std::ostringstream message;message<<"Glass renderer HRESULT 0x"<<std::hex<<uint32_t(hr);
         if(phase)message<<" ("<<phase<<")";
         error=message.str();OutputDebugStringA((error+"\n").c_str());
