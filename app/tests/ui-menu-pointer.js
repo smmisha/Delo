@@ -55,5 +55,26 @@
   check('when the pointer leaves, the task in work moves to the top of its group',indexOf()===0,{now:indexOf()});
   undated().find(node=>titleOf(node)===bottomTitle).querySelector('.timer').click();await idle();
 
+  // 5. The same for a group with a deadline: the task in focus leads it, but only once the pointer has left.
+  const today=()=>[...document.querySelectorAll('.task-group[data-group="today"] .task[data-task]')];
+  const editor=document.querySelector('#editor');
+  for(let n=1;today().length<2&&n<=2;n++){
+    document.querySelector('#new-with-date').click();await wait(120);
+    document.querySelector('#editor-input').value='Menu pointer today '+n;
+    editor.querySelector('[data-days="0"]').click();
+    document.querySelector('#editor-form').requestSubmit();
+    const end=Date.now()+3000;while(Date.now()<end&&editor.open)await wait(25);await idle();
+  }
+  check('two tasks due today are listed',today().length>=2,{rows:today().length});
+  const datedTitle=titleOf(today().at(-1));
+  const datedIndex=()=>today().findIndex(node=>titleOf(node)===datedTitle);
+  const datedBefore=datedIndex();
+  scroll.dispatchEvent(new PointerEvent('pointerenter'));
+  today().at(-1).querySelector('.timer').click();await idle();await wait(120);
+  check('a dated task going into work keeps its row while the pointer is over the list',datedIndex()===datedBefore,{before:datedBefore,during:datedIndex()});
+  scroll.dispatchEvent(new PointerEvent('pointerleave'));await idle();await wait(120);
+  check('when the pointer leaves, the dated task in work moves to the top of its group',datedIndex()===0,{now:datedIndex()});
+  today().find(node=>titleOf(node)===datedTitle).querySelector('.timer').click();await idle();
+
   return {checks};
 })()

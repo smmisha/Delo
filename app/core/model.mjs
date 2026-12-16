@@ -197,15 +197,16 @@ export function applyCommand(source,command,{now,monotonic,timeZone='UTC'}={}) {
   }
   process(s,now,monotonic); for(const task of s.tasks) if(!untimedPause(task)) clearUntimed(task); return s;
 }
-// П15. Without a deadline, a task in work leads: the one in focus first (running, or "in work"
-// under П16), then paused by the latest touch (start, pause, "in work", or the end of its last
-// run), then the rest newest first. Groups with a deadline keep the deadline order.
+// П15. The task in focus (running, or "in work" under П16) leads its group, with or without a
+// deadline. Without a deadline paused tasks follow by the latest touch (start, pause, "in work",
+// or the end of its last run), then the rest newest first. In groups with a deadline all tasks
+// out of focus, paused included, keep the deadline order.
 const inWork=t=>t.workState==='running'||t.workState==='working'?0:t.workState==='paused'?1:2;
 const lastTouch=t=>{const last=(t.intervals??[]).at(-1);return Math.max(t.touchedAt??0,last?last[0]+last[1]:0,t.createdAt);};
 export function groups(state,{now,timeZone='UTC'}) {
   const result=['pinned','late','today','upcoming','any','done'].map(key=>({key,tasks:[]}));
   for(const t of state.tasks.filter(t=>t.lifecycle==='active')) {const key=t.completedAt!==null?'done':t.pinnedAt!=null?'pinned':!t.due?'any':now>=t.due.at?'late':t.due.date===dateKey(now,t.due.timeZone||timeZone)?'today':'upcoming';result.find(g=>g.key===key).tasks.push(t);}
-  for(const g of result)g.tasks.sort((a,b)=>g.key==='done'?a.completedAt-b.completedAt||a.id.localeCompare(b.id):g.key==='pinned'?a.pinnedAt-b.pinnedAt||a.id.localeCompare(b.id):g.key==='any'&&(inWork(a)-inWork(b)||(inWork(a)===1?lastTouch(b)-lastTouch(a):0))||(a.due?.at??0)-(b.due?.at??0)||b.createdAt-a.createdAt||a.id.localeCompare(b.id));
+  for(const g of result)g.tasks.sort((a,b)=>g.key==='done'?a.completedAt-b.completedAt||a.id.localeCompare(b.id):g.key==='pinned'?a.pinnedAt-b.pinnedAt||a.id.localeCompare(b.id):(g.key==='any'?inWork(a)-inWork(b)||(inWork(a)===1?lastTouch(b)-lastTouch(a):0):Math.min(inWork(a),1)-Math.min(inWork(b),1))||(a.due?.at??0)-(b.due?.at??0)||b.createdAt-a.createdAt||a.id.localeCompare(b.id));
   return result.filter(g=>g.tasks.length);
 }
 export function validateState(s) {
