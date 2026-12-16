@@ -89,12 +89,34 @@ test('V31 without a deadline, tasks in work lead: running, then by latest touch,
   s=at(s,{type:'start',id:'t30'},12);assert.deepEqual(any(12).slice(0,4),['t30','t20','t1','t50']);
   // Starting another pauses the running one at that moment: it ran last, so it comes next.
   s=at(s,{type:'start',id:'t1'},20);assert.deepEqual(any(20).slice(0,4),['t1','t30','t20','t50']);
-  // A task with a deadline keeps the deadline order and its group.
+  // A task with a deadline stays in its own group and does not enter this one.
   s=at(s,{type:'start',id:'dated'},21);assert.equal(groups(s,{now:base+21*M,timeZone:'UTC'}).find(group=>group.key==='upcoming').tasks[0].id,'dated');
   assert.deepEqual(any(21).slice(0,4),['t1','t30','t20','t50']);
   // Stopping and completing take a task out of work.
   s=at(s,{type:'stop',id:'t1'},22);s=at(s,{type:'complete',id:'t30'},23);
   assert.deepEqual(any(23).slice(0,2),['t20','t50']);assert.equal(any(23).at(-1),'t1');
+  assert.equal(validateState(s).valid,true);
+});
+test('V31 with a deadline, the task in focus leads its group; a paused or completed one does not',()=>{
+  const day=Date.parse('2026-01-01T09:00Z'),at=(s,command,ms)=>run(s,command,day+ms,ms);
+  const create=(s,id,date,time,ms)=>at(s,{type:'create',id,title:id,due:{date,time,timeZone:'UTC'}},ms);
+  let s=create(create(create(createState(),'allday','2026-01-01','',0),'noon','2026-01-01','12:00',1000),'evening','2026-01-01','18:00',2000);
+  const ids=(key,now=day+20000)=>groups(s,{now,timeZone:'UTC'}).find(group=>group.key===key).tasks.map(task=>task.id);
+  assert.deepEqual(ids('today'),['noon','evening','allday']);
+  s=at(s,{type:'work',id:'allday'},3000);assert.deepEqual(ids('today'),['allday','noon','evening']);
+  s=at(s,{type:'pause',id:'allday'},4000);assert.deepEqual(ids('today'),['noon','evening','allday']);
+  s=at(s,{type:'start',id:'evening'},5000);assert.deepEqual(ids('today'),['evening','noon','allday']);
+  s=at(s,{type:'pause',id:'evening'},6000);assert.deepEqual(ids('today'),['noon','evening','allday']);
+  s=at(s,{type:'start',id:'evening'},7000);s=at(s,{type:'complete',id:'evening'},8000);
+  assert.deepEqual(ids('today'),['noon','allday']);assert.deepEqual(ids('done'),['evening']);
+  // The same in upcoming and late.
+  s=create(create(s,'soon','2026-01-03','',9000),'far','2026-01-05','',10000);
+  assert.deepEqual(ids('upcoming'),['soon','far']);
+  s=at(s,{type:'start',id:'far'},11000);assert.deepEqual(ids('upcoming'),['far','soon']);
+  const late=Date.parse('2026-01-10T09:00Z');
+  assert.deepEqual(ids('late',late),['far','noon','allday','soon']);
+  s=at(s,{type:'pause',id:'far'},12000);assert.deepEqual(ids('late',late),['noon','allday','soon','far']);
+  s=at(s,{type:'work',id:'soon'},13000);assert.deepEqual(ids('late',late),['soon','noon','allday','far']);
   assert.equal(validateState(s).valid,true);
 });
 test('V31 data without touchedAt loads; old paused tasks rank by their last run; a broken touch is rejected',()=>{
